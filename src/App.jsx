@@ -1327,7 +1327,7 @@ function ProductCustomizeModal({ product, onClose, onAddToCart }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm overflow-y-auto flex items-start sm:items-center justify-center p-4 py-8" overflow-y-auto"
+      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm overflow-y-auto flex items-start sm:items-center justify-center p-4 py-8"
       onClick={onClose}
     >
       <div
