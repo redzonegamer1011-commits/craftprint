@@ -479,6 +479,13 @@ export default function App() {
     showToast(`Order ${orderId} updated to "${newStatus}"`);
   };
 
+  const handleUploadDispatchPhoto = (orderId, photoDataUrl) => {
+    setOrders((prev) =>
+      prev.map((order) => (order.id === orderId ? { ...order, dispatchPhoto: photoDataUrl } : order))
+    );
+    showToast(photoDataUrl ? `Dispatch photo added for ${orderId}` : `Dispatch photo removed from ${orderId}`, photoDataUrl ? 'success' : 'info');
+  };
+
   const handleSaveProduct = (productData) => {
     if (productData.id) {
       setProducts((prev) => prev.map((p) => (p.id === productData.id ? productData : p)));
@@ -579,6 +586,7 @@ export default function App() {
           orders={orders}
           products={products}
           onUpdateOrderStatus={handleUpdateOrderStatus}
+          onUploadDispatchPhoto={handleUploadDispatchPhoto}
           onSaveProduct={handleSaveProduct}
           onDeleteProduct={handleDeleteProduct}
           onPreviewImage={setPreviewImageModal}
@@ -1035,14 +1043,18 @@ function CustomerStorefront({
 function OrderTrackerView({ orders, onPreviewImage, onCancelOrder }) {
   const [query, setQuery] = useState('');
 
- const filteredOrders = useMemo(() => {
+  const filteredOrders = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return [];
-    return orders.filter(
-      (o) =>
-        o.id.toLowerCase() === q ||
-        o.phone.toLowerCase() === q
-    );
+    const qDigits = q.replace(/\D/g, '');
+    return orders.filter((o) => {
+      const idMatch = o.id.toLowerCase() === q;
+      const phoneDigits = o.phone.replace(/\D/g, '');
+      const phoneMatch =
+        o.phone.toLowerCase() === q ||
+        (qDigits.length === 10 && phoneDigits.endsWith(qDigits));
+      return idMatch || phoneMatch;
+    });
   }, [orders, query]);
 
   return (
@@ -1060,7 +1072,7 @@ function OrderTrackerView({ orders, onPreviewImage, onCancelOrder }) {
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search by Order ID, phone number, or name..."
+          placeholder="Enter Order ID (e.g. ORD-1001) or 10-digit phone number..."
           className="w-full pl-12 pr-4 py-3.5 rounded-2xl bg-white border border-slate-200 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-50 text-sm outline-none shadow-xs"
         />
       </div>
@@ -1164,6 +1176,44 @@ function OrderTrackerView({ orders, onPreviewImage, onCancelOrder }) {
                     })}
                   </div>
                 </div>
+
+                {/* Ready to Dispatch Photo Preview (Customer View) */}
+                {order.dispatchPhoto && (
+                  <div className="mb-4 p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={order.dispatchPhoto}
+                        alt="Finished product preview"
+                        onClick={() =>
+                          onPreviewImage({
+                            src: order.dispatchPhoto,
+                            title: `${order.id} — Your Product Before Dispatch`,
+                          })
+                        }
+                        className="w-16 h-16 rounded-lg object-cover border border-blue-300 cursor-pointer hover:opacity-90 shrink-0"
+                      />
+                      <div>
+                        <p className="text-xs font-bold text-blue-950">Finished Product Preview</p>
+                        <p className="text-[11px] text-blue-700 mt-0.5">
+                          Uploaded by PRATEEK PRINTERS before dispatch. Tap the photo to enlarge.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onPreviewImage({
+                          src: order.dispatchPhoto,
+                          title: `${order.id} — Your Product Before Dispatch`,
+                        })
+                      }
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-blue-200 text-blue-700 text-xs font-bold hover:bg-blue-100 cursor-pointer shrink-0"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      View
+                    </button>
+                  </div>
+                )}
 
                 {/* Ordered Items Summary */}
                 <div className="pt-4 border-t border-slate-100 space-y-2.5">
@@ -1937,6 +1987,7 @@ function OwnerAdminPortal({
   orders,
   products,
   onUpdateOrderStatus,
+  onUploadDispatchPhoto,
   onSaveProduct,
   onDeleteProduct,
   onPreviewImage,
@@ -2092,6 +2143,7 @@ function OwnerAdminPortal({
           <OrdersManagementTab
             orders={orders}
             onUpdateStatus={onUpdateOrderStatus}
+            onUploadDispatchPhoto={onUploadDispatchPhoto}
             onPreviewImage={onPreviewImage}
           />
         ) : (
@@ -2110,7 +2162,16 @@ function OwnerAdminPortal({
 // ADMIN: ORDERS MANAGEMENT TAB
 // ==========================================
 
-function OrdersManagementTab({ orders, onUpdateStatus, onPreviewImage }) {
+function OrdersManagementTab({ orders, onUpdateStatus, onUploadDispatchPhoto, onPreviewImage }) {
+  const handleDispatchFile = (orderId, e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      onUploadDispatchPhoto(orderId, evt.target.result);
+    };
+    reader.readAsDataURL(file);
+  };
   if (orders.length === 0) {
     return (
       <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
@@ -2175,6 +2236,63 @@ function OrdersManagementTab({ orders, onUpdateStatus, onPreviewImage }) {
                 </div>
               </div>
             </div>
+
+            {/* Optional Dispatch Photo Upload (Ready / Out for Delivery) */}
+            {(order.status === 'Ready / Out for Delivery' || order.dispatchPhoto) && (
+              <div className="mt-4 p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  {order.dispatchPhoto ? (
+                    <img
+                      src={order.dispatchPhoto}
+                      alt="Finished product"
+                      onClick={() =>
+                        onPreviewImage({
+                          src: order.dispatchPhoto,
+                          title: `${order.id} — Ready to Dispatch Photo`,
+                        })
+                      }
+                      className="w-14 h-14 rounded-lg object-cover border border-blue-300 cursor-pointer hover:opacity-90 shrink-0"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+                      <ImageIcon className="w-5 h-5" />
+                    </div>
+                  )}
+                  <div>
+                    <p className="text-xs font-bold text-blue-950">
+                      Finished Product Photo <span className="font-normal text-blue-700">(Optional)</span>
+                    </p>
+                    <p className="text-[11px] text-blue-700 mt-0.5">
+                      {order.dispatchPhoto
+                        ? 'Visible to customer on the Track Order page.'
+                        : 'Upload a photo so the customer can preview it before dispatch.'}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer transition-colors">
+                    <Upload className="w-3.5 h-3.5" />
+                    {order.dispatchPhoto ? 'Replace Photo' : 'Upload Photo'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => handleDispatchFile(order.id, e)}
+                    />
+                  </label>
+                  {order.dispatchPhoto && (
+                    <button
+                      type="button"
+                      onClick={() => onUploadDispatchPhoto(order.id, null)}
+                      className="p-1.5 rounded-lg bg-white border border-blue-200 text-rose-600 hover:bg-rose-50 cursor-pointer"
+                      title="Remove photo"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Order Items & Custom Designs */}
             <div className="pt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
