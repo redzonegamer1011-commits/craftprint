@@ -1629,7 +1629,13 @@ function CheckoutModal({ cart, total, onClose, onPlaceOrder, onGoToSupport }) {
       setError('Please fill in your name, phone number, and delivery address.');
       return;
     }
+    if (phone.length !== 10) {
+      setError('Please enter a complete 10-digit mobile number.');
+      return;
+    }
     setError('');
+
+    const fullPhone = `+91${phone.trim()}`;
 
     if (paymentChoice === 'online') {
       setIsProcessing(true);
@@ -1637,7 +1643,7 @@ function CheckoutModal({ cart, total, onClose, onPlaceOrder, onGoToSupport }) {
         setIsProcessing(false);
         onPlaceOrder({
           customerName: name.trim(),
-          phone: phone.trim(),
+          phone: fullPhone,
           address: address.trim(),
           paymentMethod: `Online (${onlineMethod})`,
           paymentStatus: 'Paid (Online)',
@@ -1646,7 +1652,7 @@ function CheckoutModal({ cart, total, onClose, onPlaceOrder, onGoToSupport }) {
     } else {
       onPlaceOrder({
         customerName: name.trim(),
-        phone: phone.trim(),
+        phone: fullPhone,
         address: address.trim(),
         paymentMethod: 'Pay After Support',
         paymentStatus: 'Pay After Support',
@@ -1689,15 +1695,27 @@ function CheckoutModal({ cart, total, onClose, onPlaceOrder, onGoToSupport }) {
               placeholder="Full Name"
               className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-indigo-400 text-sm outline-none"
             />
-            <input
-              type="tel"
-              inputMode="numeric"
-              maxLength={10}
-              value={phone}
-              onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
-              placeholder="Mobile Number (e.g., 9876543210)"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-indigo-400 text-sm outline-none"
-            />
+            <div>
+                      <div className="flex items-center w-full rounded-xl bg-slate-50 border border-slate-200 overflow-hidden focus-within:ring-2 focus-within:ring-indigo-500">
+                        <span className="px-3.5 py-2.5 bg-slate-100 text-slate-600 font-semibold border-r border-slate-200 select-none">
+                          +91
+                        </span>
+                        <input
+                          type="tel"
+                          inputMode="numeric"
+                          maxLength={10}
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
+                          placeholder="Mobile Number (e.g., 9876543210)"
+                          className="w-full px-3.5 py-2.5 bg-transparent outline-none text-slate-800"
+                        />
+                      </div>
+                      {phone.length > 0 && phone.length < 10 && (
+                        <p className="text-xs text-red-500 mt-1">
+                          Please enter a complete 10-digit phone number.
+                        </p>
+                      )}
+                    </div>
             <textarea
               rows={2}
               value={address}
