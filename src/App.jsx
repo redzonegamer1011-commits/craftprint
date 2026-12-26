@@ -60,9 +60,17 @@ const CATEGORIES = [
 ];
 
 const STORAGE_KEYS = {
-  PRODUCTS: 'craftprint_products_v1',
-  ORDERS: 'craftprint_orders_v1',
-  CART: 'craftprint_cart_v1',
+  PRODUCTS: 'prateek_products_v1',
+  ORDERS: 'prateek_orders_v1',
+  CART: 'prateek_cart_v1',
+};
+
+const BUSINESS_INFO = {
+  name: 'PRATEEK PRINTERS',
+  tagline: 'Rubber Stamps, ID Cards & Printers',
+  address: 'Pillar No. C1757, D.No. 1-90/2/A, Main Rd, near Durgam Cheruvu Metro Station, Siddhi Vinayak Nagar, Madhapur, Hyderabad, Telangana 500081',
+  mapsUrl: 'https://maps.app.goo.gl/bs3JTaWTemshrvHh7',
+  logo: 'data:image/png;base64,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',
 };
 
 // Crisp, zero-broken-image SVG product artwork generators
@@ -717,14 +725,16 @@ function CustomerStorefront({
             }}
             className="flex items-center gap-2.5 text-left cursor-pointer group"
           >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-200 group-hover:scale-105 transition-transform">
-              <Sparkles className="w-5 h-5" />
-            </div>
+            <img
+              src={BUSINESS_INFO.logo}
+              alt="PRATEEK Logo"
+              className="w-11 h-11 rounded-full object-contain bg-white border border-slate-200 shadow-sm group-hover:scale-105 transition-transform"
+            />
             <div>
               <h1 className="text-lg font-extrabold tracking-tight text-slate-900 leading-none">
-                CraftPrint<span className="text-indigo-600">.</span>
+                {BUSINESS_INFO.name}
               </h1>
-              <p className="text-[11px] font-medium text-slate-500 mt-0.5">Custom Prints & Personalized Gifts</p>
+              <p className="text-[11px] font-medium text-slate-500 mt-0.5">{BUSINESS_INFO.tagline}</p>
             </div>
           </button>
 
@@ -857,10 +867,10 @@ function CustomerStorefront({
                   Print Your Ideas on Anything
                 </span>
                 <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-                  Custom T-Shirts, Magic Mugs & Personalized Gifts.
+                  Rubber Stamps, ID Cards & Custom Printing.
                 </h2>
                 <p className="text-indigo-100 text-sm sm:text-base mt-3 leading-relaxed">
-                  Upload your own photo, add a custom name or quote, and pay online—or chat with our support team first before paying.
+                  Upload your logo or text for custom rubber stamps, office ID cards, t-shirts, mugs & gifts — right in Madhapur, Hyderabad.
                 </p>
                 <div className="flex flex-wrap items-center gap-3 mt-6">
                   <button
@@ -984,9 +994,24 @@ function CustomerStorefront({
 
       {/* Footer */}
       <footer className="bg-white border-t border-slate-200 mt-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <p>© {new Date().getFullYear()} CraftPrint Studio. Custom Printing & Personalized Gifts.</p>
-          <div className="flex items-center gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 text-xs text-slate-500">
+          <div className="space-y-2 max-w-md">
+            <div className="flex items-center gap-2.5">
+              <img src={BUSINESS_INFO.logo} alt="PRATEEK" className="w-7 h-7 rounded-full border border-slate-200 object-contain" />
+              <span className="font-extrabold text-slate-900 text-sm">{BUSINESS_INFO.name} — {BUSINESS_INFO.tagline}</span>
+            </div>
+            <p className="leading-relaxed text-slate-600">{BUSINESS_INFO.address}</p>
+            <a
+              href={BUSINESS_INFO.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-indigo-600 hover:text-indigo-800 font-bold hover:underline"
+            >
+              Open in Google Maps
+              <ArrowRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
             <button onClick={() => setCustomerView('track')} className="hover:text-indigo-600 font-medium cursor-pointer">
               Track Order
             </button>
@@ -1193,7 +1218,6 @@ function GatedSupportView({ onBackToShop }) {
     callbackTime: '',
   });
   const [error, setError] = useState('');
-  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -1314,7 +1338,7 @@ function GatedSupportView({ onBackToShop }) {
             </div>
             <div className="flex items-center justify-center gap-2 text-sm font-medium text-slate-600">
               <Mail className="w-4 h-4" />
-              <span>support@craftprintstudio.in</span>
+              <span>support@prateekprinters.in</span>
             </div>
             <p className="text-xs text-slate-500 pt-1">
               Available Mon–Sat, 10:00 AM to 8:00 PM IST. Call or WhatsApp us to finalize your design and pay after confirmation!
@@ -1675,6 +1699,7 @@ function CheckoutModal({ cart, total, onClose, onPlaceOrder, onGoToSupport, onOp
   const [onlineMethod, setOnlineMethod] = useState('UPI');
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState('');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -1940,7 +1965,7 @@ function OwnerAdminPortal({
           </div>
           <h2 className="text-xl font-extrabold text-slate-900">Admin Portal Access</h2>
           <p className="text-xs text-slate-500 mt-1 mb-6">
-            Restricted to authorized CraftPrint owners & staff members.
+            Restricted to authorized PRATEEK PRINTERS owners & staff members.
           </p>
 
           <form onSubmit={handlePinSubmit} className="space-y-4">
@@ -1990,7 +2015,7 @@ function OwnerAdminPortal({
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-lg font-extrabold text-slate-900 leading-none">CraftPrint Admin</h1>
+              <h1 className="text-lg font-extrabold text-slate-900 leading-none">PRATEEK PRINTERS Admin</h1>
               <p className="text-xs text-slate-500 mt-1">
                 Logged in as <span className="font-bold text-indigo-600">{auth.role}</span>
               </p>
@@ -2314,7 +2339,7 @@ function ProductFormCard({ initial, onSave, onCancel }) {
       name: name.trim(),
       category,
       price: Number(price),
-      description: description.trim() || 'High-quality personalized item from CraftPrint Studio.',
+      description: description.trim() || 'High-quality personalized item from PRATEEK PRINTERS — Rubber Stamps, ID Cards & Printers.',
       image: image.trim() || generateProductArtwork('gift', '#e0e7ff', '#c7d2fe', '#6366f1'),
       customizable,
       options: initial?.options || {},
