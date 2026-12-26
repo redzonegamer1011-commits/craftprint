@@ -978,14 +978,13 @@ function CustomerStorefront({
 function OrderTrackerView({ orders, onPreviewImage }) {
   const [query, setQuery] = useState('');
 
-  const filteredOrders = useMemo(() => {
+ const filteredOrders = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return orders;
+    if (!q) return [];
     return orders.filter(
       (o) =>
-        o.id.toLowerCase().includes(q) ||
-        o.phone.toLowerCase().includes(q) ||
-        o.customerName.toLowerCase().includes(q)
+        o.id.toLowerCase() === q ||
+        o.phone.toLowerCase() === q
     );
   }, [orders, query]);
 
@@ -1692,8 +1691,10 @@ function CheckoutModal({ cart, total, onClose, onPlaceOrder, onGoToSupport }) {
             />
             <input
               type="tel"
+              inputMode="numeric"
+              maxLength={10}
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
               placeholder="Mobile Number (e.g., 9876543210)"
               className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-indigo-400 text-sm outline-none"
             />
