@@ -47,6 +47,7 @@ const ORDER_STATUSES = [
   { id: 'Quality Check', label: 'Quality Check', icon: ShieldCheck, color: 'text-purple-600', bg: 'bg-purple-50', border: 'border-purple-200' },
   { id: 'Ready / Out for Delivery', label: 'Ready / Out for Delivery', icon: Truck, color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-200' },
   { id: 'Completed', label: 'Completed', icon: CheckCircle2, color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-200' },
+  { id: 'Cancelled', label: 'Cancelled', icon: X, color: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-200' },
 ];
 
 const CATEGORIES = [
@@ -396,6 +397,7 @@ export default function App() {
 
   // Lightbox for viewing uploaded images
   const [previewImageModal, setPreviewImageModal] = useState(null);
+  const [showPoliciesModal, setShowPoliciesModal] = useState(false);
 
   // Owner Portal Auth & Navigation State
   const [ownerAuth, setOwnerAuth] = useState(null); // { role: 'Owner' | 'Staff', pin: string } | null
@@ -441,6 +443,24 @@ export default function App() {
     setLastPlacedOrder(newOrder);
     showToast(`Order ${newOrder.id} placed successfully!`);
     return newOrder;
+  };
+
+  // Cancel Order (Customer)
+  const handleCancelOrder = (orderId) => {
+    setOrders((prev) =>
+      prev.map((order) =>
+        order.id === orderId
+          ? {
+              ...order,
+              status: 'Cancelled',
+              paymentStatus: order.paymentStatus.includes('Paid')
+                ? 'Refund Pending (5-10 days)'
+                : 'Cancelled',
+            }
+          : order
+      )
+    );
+    showToast(`Order ${orderId} has been cancelled.`, 'info');
   };
 
   // Owner Actions
@@ -532,6 +552,8 @@ export default function App() {
           lastPlacedOrder={lastPlacedOrder}
           setLastPlacedOrder={setLastPlacedOrder}
           onPreviewImage={setPreviewImageModal}
+          onCancelOrder={handleCancelOrder}
+          onOpenPolicies={() => setShowPoliciesModal(true)}
         />
       ) : (
         <OwnerAdminPortal
@@ -591,6 +613,7 @@ export default function App() {
             setIsCheckoutOpen(false);
             setCustomerView('support');
           }}
+          onOpenPolicies={() => setShowPoliciesModal(true)}
         />
       )}
 
@@ -621,6 +644,10 @@ export default function App() {
             </div>
           </div>
         </div>
+      )}
+
+      {showPoliciesModal && (
+        <PoliciesModal onClose={() => setShowPoliciesModal(false)} />
       )}
 
       {/* Toast Notification */}
@@ -661,6 +688,8 @@ function CustomerStorefront({
   lastPlacedOrder,
   setLastPlacedOrder,
   onPreviewImage,
+  onCancelOrder,
+  onOpenPolicies,
 }) {
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
@@ -945,7 +974,7 @@ function CustomerStorefront({
         )}
 
         {customerView === 'track' && (
-          <OrderTrackerView orders={orders} onPreviewImage={onPreviewImage} />
+          <OrderTrackerView orders={orders} onPreviewImage={onPreviewImage} onCancelOrder={onCancelOrder} />
         )}
 
         {customerView === 'support' && (
@@ -964,6 +993,9 @@ function CustomerStorefront({
             <button onClick={() => setCustomerView('support')} className="hover:text-indigo-600 font-medium cursor-pointer">
               Support & Callback
             </button>
+            <button onClick={onOpenPolicies} className="hover:text-indigo-600 font-medium cursor-pointer">
+              Terms & Refund Policy
+            </button>
           </div>
         </div>
       </footer>
@@ -975,7 +1007,7 @@ function CustomerStorefront({
 // ORDER TRACKER VIEW
 // ==========================================
 
-function OrderTrackerView({ orders, onPreviewImage }) {
+function OrderTrackerView({ orders, onPreviewImage, onCancelOrder }) {
   const [query, setQuery] = useState('');
 
  const filteredOrders = useMemo(() => {
@@ -1038,9 +1070,29 @@ function OrderTrackerView({ orders, onPreviewImage }) {
                       Placed by <strong>{order.customerName}</strong> • {formatDate(order.createdAt)}
                     </p>
                   </div>
-                  <div className="text-right">
-                    <span className="text-lg font-extrabold text-slate-900">{formatCurrency(order.total)}</span>
-                    <p className="text-[11px] text-slate-500">{order.items.length} item(s)</p>
+                  <div className="text-right flex flex-col items-end gap-1.5">
+                    <div>
+                      <span className="text-lg font-extrabold text-slate-900">{formatCurrency(order.total)}</span>
+                      <p className="text-[11px] text-slate-500">{order.items.length} item(s)</p>
+                    </div>
+                    {order.status === 'Order Placed' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm(`Are you sure you want to cancel order ${order.id}?`)) {
+                            onCancelOrder(order.id);
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold transition-colors cursor-pointer"
+                      >
+                        Cancel Order
+                      </button>
+                    )}
+                    {order.status === 'Cancelled' && (
+                      <span className="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-bold">
+                        Order Cancelled
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -1053,7 +1105,7 @@ function OrderTrackerView({ orders, onPreviewImage }) {
                     </span>
                   </div>
                   <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
-                    {ORDER_STATUSES.map((step, idx) => {
+                    {ORDER_STATUSES.filter((s) => s.id !== 'Cancelled').map((step, idx) => {
                       const StepIcon = step.icon;
                       const isDone = idx <= currentIdx;
                       const isCurrent = idx === currentIdx;
@@ -1141,6 +1193,7 @@ function GatedSupportView({ onBackToShop }) {
     callbackTime: '',
   });
   const [error, setError] = useState('');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -1614,7 +1667,7 @@ function CartDrawer({ cart, total, onClose, onRemove, onUpdateQty, onCheckout, o
 // CHECKOUT & DUMMY PAYMENT MODAL
 // ==========================================
 
-function CheckoutModal({ cart, total, onClose, onPlaceOrder, onGoToSupport }) {
+function CheckoutModal({ cart, total, onClose, onPlaceOrder, onGoToSupport, onOpenPolicies }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
@@ -1631,6 +1684,10 @@ function CheckoutModal({ cart, total, onClose, onPlaceOrder, onGoToSupport }) {
     }
     if (phone.length !== 10) {
       setError('Please enter a complete 10-digit mobile number.');
+      return;
+    }
+    if (!acceptedTerms) {
+      setError('Please accept the Terms & Conditions and Refund Policy to place your order.');
       return;
     }
     setError('');
@@ -1794,6 +1851,27 @@ function CheckoutModal({ cart, total, onClose, onPlaceOrder, onGoToSupport }) {
               </div>
             )}
           </div>
+
+          {/* Terms & Conditions Checkbox */}
+          <label className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer text-xs text-slate-600 leading-relaxed">
+            <input
+              type="checkbox"
+              checked={acceptedTerms}
+              onChange={(e) => setAcceptedTerms(e.target.checked)}
+              className="mt-0.5 w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 shrink-0"
+            />
+            <span>
+              I have read all the{' '}
+              <button
+                type="button"
+                onClick={onOpenPolicies}
+                className="text-indigo-600 font-bold hover:underline cursor-pointer"
+              >
+                Terms & Conditions and Refund Policy
+              </button>{' '}
+              of this website and I accept them.
+            </span>
+          </label>
 
           <button
             type="submit"
@@ -2354,5 +2432,71 @@ function ProductFormCard({ initial, onSave, onCancel }) {
         </div>
       </div>
     </form>
+  );
+}
+
+// ==========================================
+// TERMS, CANCELLATION & REFUND POLICY MODAL
+// ==========================================
+
+function PoliciesModal({ onClose }) {
+  return (
+    <div
+      className="fixed inset-0 z-[105] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white rounded-3xl max-w-2xl w-full shadow-2xl overflow-hidden max-h-[88vh] flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-5 h-5 text-indigo-600" />
+            <h3 className="text-lg font-extrabold text-slate-900">Terms, Cancellation & Refund Policy</h3>
+          </div>
+          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 cursor-pointer">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+        <div className="p-6 space-y-4 overflow-y-auto text-sm text-slate-600 leading-relaxed">
+          <div>
+            <h4 className="font-bold text-slate-900 mb-1">1. Order Cancellations</h4>
+            <p className="text-xs">Orders can only be cancelled before printing or production starts (while the status is still <strong>Order Placed</strong>). Once the design is sent for printing/engraving or the item is dispatched, cancellations are not accepted.</p>
+          </div>
+          <div>
+            <h4 className="font-bold text-slate-900 mb-1">2. No Returns on Personalized Items</h4>
+            <p className="text-xs">Because custom items (names, photos, quotes) cannot be resold, they are non-returnable and non-refundable for change of mind or after production begins.</p>
+          </div>
+          <div>
+            <h4 className="font-bold text-slate-900 mb-1">3. Damaged, Defective, or Wrong Items</h4>
+            <p className="text-xs">Free replacement or refund is offered only if the item arrives broken, defective, wrong product, or has a printing mistake on our side. Issues must be reported within <strong>48 hours</strong> of delivery with clear photos or an unboxing video.</p>
+          </div>
+          <div>
+            <h4 className="font-bold text-slate-900 mb-1">4. Non-Returnable Exceptions</h4>
+            <p className="text-xs">Refunds or reprints are not given for spelling mistakes typed by the customer, low-resolution/blurry uploaded photos, wrong delivery addresses, or minor color variations between screens and physical prints.</p>
+          </div>
+          <div>
+            <h4 className="font-bold text-slate-900 mb-1">5. Refund Processing</h4>
+            <p className="text-xs">Approved refunds are credited back to the original payment method (UPI/card/bank) within <strong>5–10 business days</strong>.</p>
+          </div>
+          <div>
+            <h4 className="font-bold text-slate-900 mb-1">6. Artwork & Content Responsibility</h4>
+            <p className="text-xs">By uploading a photo, logo, or text, you confirm you have the right to use that content (no copyright violation or offensive material).</p>
+          </div>
+          <div>
+            <h4 className="font-bold text-slate-900 mb-1">7. Shipping & Delivery</h4>
+            <p className="text-xs">Processing takes a couple of days for printing, and delivery timelines are estimates; delays by courier partners are outside our direct control.</p>
+          </div>
+        </div>
+        <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-end">
+          <button
+            onClick={onClose}
+            className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer"
+          >
+            Got it, Close
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
